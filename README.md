@@ -12,9 +12,9 @@ A small, complete example of the work involved in moving a business-intelligence
 
 | Part | Description |
 |---|---|
-| **Apache Superset dashboard** | `docker compose up` starts Superset and PostgreSQL. The dashboard is then built automatically via the Superset REST API: database connection, virtual datasets as the semantic layer, 14 metrics, 16 charts, native filters and a German map of subscribers by federal state. |
-| **Live page (GitHub Pages)** | `docs/index.html` mirrors the Superset dashboard with the same metric definitions. It uses Apache ECharts, the charting library Superset itself uses, so it runs without a server. Interactive filters and a DE/EN switch. |
-| **Migration plan** | [Migrationskonzept (DE)](docs/migration/Migrationskonzept.md) · [Migration plan (EN)](docs/migration/migration-plan.md): assessment method, MicroStrategy → Superset object mapping, target architecture, risks, 36-week roadmap |
+| **Apache Superset dashboard** | `docker compose up` starts Superset and PostgreSQL. The dashboard is then built automatically via the Superset REST API: database connection, virtual datasets as the semantic layer, 14 metrics, 16 charts, native filters and a map of subscribers by German federal state. |
+| **Live page (GitHub Pages)** | `docs/index.html` mirrors the Superset dashboard with the same metric definitions. It uses Apache ECharts, the charting library Superset itself uses, so it runs without a server. Interactive filters. |
+| **Migration plan** | [Migration plan](docs/migration/migration-plan.md): assessment method, MicroStrategy → Superset object mapping, target architecture, risks, 36-week roadmap |
 | **Reconciliation** | [`superset/reconciliation_checks.sql`](superset/reconciliation_checks.sql): KPI-by-KPI comparison of legacy MicroStrategy results against the new semantic layer |
 | **Synthetic data** | [`data/generate_data.py`](data/generate_data.py): 35 months (Jan 2024 – Nov 2026) of customer, revenue, churn, network and sustainability KPIs for 16 German federal states and 3 customer segments |
 
@@ -28,7 +28,7 @@ cd Apache-Superset
 docker compose up --build
 ```
 
-After a few minutes, open http://localhost:8088 and log in with `admin` / `admin`. Then open **Dashboards → "NordNetz Telekom – Management-Cockpit"**.
+After a few minutes, open http://localhost:8088 and log in with `admin` / `admin`. Then open **Dashboards → "NordNetz Telekom – Management Cockpit"**.
 
 What happens on start-up:
 1. PostgreSQL starts with two databases: `superset` (metadata) and `telecom` (analytics data).
@@ -82,8 +82,3 @@ python data/generate_data.py        # regenerate CSVs
 python tools/build_site_data.py     # refresh docs/data.js for the live page
 ```
 
----
-
-### Kurzfassung (Deutsch)
-
-Dieses Repository zeigt am Beispiel eines fiktiven Telekommunikationsanbieters, wie eine BI-Plattform von **MicroStrategy** nach **Apache Superset** migriert werden kann. Es umfasst Bestandsaufnahme, Objekt-Mapping, Zielarchitektur, Risiken und Roadmap ([Migrationskonzept](docs/migration/Migrationskonzept.md)). Dazu gehören ein lauffähiges Superset-Dashboard (`docker compose up`) und eine [Live-Version auf GitHub Pages](https://bilgeya.github.io/Apache-Superset/) mit Umschaltung zwischen Deutsch und Englisch.
