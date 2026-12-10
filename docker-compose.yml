@@ -1,0 +1,58 @@
+# Local Apache Superset demo for the NordNetz Telekom migration case.
+#   docker compose up --build
+# Then open http://localhost:8088  (user: admin / password: admin)
+# The dashboard is created automatically by the "superset-init" service.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: superset
+      POSTGRES_DB: superset
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./superset/docker/create-telecom-db.sql:/docker-entrypoint-initdb.d/create-telecom-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 5s
+      retries: 10
+
+  superset:
+    build: ./superset/docker
+    environment:
+      SUPERSET_CONFIG_PATH: /app/docker/superset_config.py
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./superset/docker/superset_config.py:/app/docker/superset_config.py:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      bash -c "superset db upgrade &&
+               superset fab create-admin --username admin --firstname Demo --lastname Admin
+                 --email admin@example.com --password admin || true &&
+               superset init &&
+               gunicorn -w 2 -k gthread --threads 4 -b 0.0.0.0:8088 'superset.app:create_app()'"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/health"]
+      interval: 10s
+      retries: 30
+
+  superset-init:
+    build: ./superset/docker
+    depends_on:
+      superset:
+        condition: service_healthy
+    volumes:
+      - ./data:/demo/data:ro
+      - ./superset:/demo/superset:ro
+    entrypoint: >
+      bash -c "python /demo/superset/load_data.py postgresql://superset:superset@db:5432/telecom &&
+               python /demo/superset/bootstrap_dashboard.py --superset http://superset:8088
+                 --db-uri postgresql://superset:superset@db:5432/telecom"
+    restart: "no"
+
+volumes:
+  pgdata:
