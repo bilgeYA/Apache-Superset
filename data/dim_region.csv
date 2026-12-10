@@ -1,0 +1,17 @@
+region_code,region_name_de,region_name_en,latitude,longitude,is_city_state
+BW,Baden-Württemberg,Baden-Wuerttemberg,48.66,9.35,False
+BY,Bayern,Bavaria,48.79,11.5,False
+BE,Berlin,Berlin,52.52,13.4,True
+BB,Brandenburg,Brandenburg,52.41,12.53,False
+HB,Bremen,Bremen,53.08,8.8,True
+HH,Hamburg,Hamburg,53.55,9.99,True
+HE,Hessen,Hesse,50.65,9.16,False
+MV,Mecklenburg-Vorpommern,Mecklenburg-Western Pomerania,53.61,12.43,False
+NI,Niedersachsen,Lower Saxony,52.64,9.85,False
+NW,Nordrhein-Westfalen,North Rhine-Westphalia,51.43,7.66,False
+RP,Rheinland-Pfalz,Rhineland-Palatinate,50.12,7.31,False
+SL,Saarland,Saarland,49.4,7.02,False
+SN,Sachsen,Saxony,51.1,13.2,False
+ST,Sachsen-Anhalt,Saxony-Anhalt,51.95,11.69,False
+SH,Schleswig-Holstein,Schleswig-Holstein,54.22,9.7,False
+TH,Thüringen,Thuringia,50.98,11.03,False
