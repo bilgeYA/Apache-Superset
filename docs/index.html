@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NordNetz Telekom – MicroStrategy → Apache Superset Migration Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f7; --card: #fff; --text: #1f2329; --muted: #666e7a; --line: #e5e7eb;
+    --primary: #20a7c9; --navy: #454e7c; --green: #5ac189; --orange: #ff7f44; --red: #e04355;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--text); font-size: 14px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 28px;
+           display: flex; align-items: center; gap: 18px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  nav button, .lang button { border: 1px solid var(--line); background: #fff; padding: 7px 14px; cursor: pointer;
+           font: inherit; color: var(--text); }
+  nav button:first-child, .lang button:first-child { border-radius: 6px 0 0 6px; }
+  nav button:last-child, .lang button:last-child { border-radius: 0 6px 6px 0; }
+  nav button.active, .lang button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .layout { display: grid; grid-template-columns: 230px 1fr; min-height: calc(100vh - 62px); }
+  aside { background: #fff; border-right: 1px solid var(--line); padding: 20px 18px; }
+  aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  aside label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; font-size: 13px; }
+  aside .block { margin-bottom: 22px; }
+  aside .links a { display: block; color: var(--primary); text-decoration: none; padding: 3px 0; font-size: 13px; }
+  aside .small { font-size: 12px; color: var(--muted); }
+  .linkbtn { background: none; border: none; color: var(--primary); cursor: pointer; padding: 0; font: inherit; font-size: 12px; }
+  main { padding: 22px 28px 40px; overflow: hidden; }
+  .section-title { font-size: 16px; font-weight: 600; margin: 8px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-bottom: 14px; }
+  .card { background: var(--card); border-radius: 6px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+          border: 1px solid #eef0f2; min-width: 0; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; }
+  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
+  .kpi .val { font-size: 34px; font-weight: 500; margin: 6px 0 2px; letter-spacing: -.01em; }
+  .kpi .delta { font-size: 13px; color: var(--muted); }
+  .kpi .delta b.up { color: #2e9e5b; } .kpi .delta b.down { color: var(--red); }
+  .kpi .spark { height: 48px; margin-top: 4px; }
+  .chart { height: 300px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; cursor: pointer; user-select: none; }
+  td .bar { display: inline-block; height: 8px; background: #cfe9f2; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 18px; }
+  .tab { display: none; } .tab.active { display: block; }
+  .prose { max-width: 980px; line-height: 1.55; }
+  .prose h2 { font-size: 18px; margin: 26px 0 10px; } .prose h2:first-child { margin-top: 4px; }
+  .map td, .map th { text-align: left; white-space: normal; vertical-align: top; }
+  .map td:first-child { font-weight: 600; width: 26%; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .pill.low { background: #e3f5ea; color: #217a45; } .pill.mid { background: #fff1e0; color: #a35a00; }
+  .pill.high { background: #fde4e7; color: #b0283a; }
+  .phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .phase { background: #fff; border: 1px solid #eef0f2; border-top: 4px solid var(--primary); border-radius: 6px; padding: 12px; }
+  .phase:nth-child(2) { border-top-color: var(--navy); } .phase:nth-child(3) { border-top-color: var(--green); }
+  .phase:nth-child(4) { border-top-color: var(--orange); } .phase:nth-child(5) { border-top-color: var(--red); }
+  .phase b { display: block; margin-bottom: 4px; } .phase .when { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .phase ul { margin: 0; padding-left: 16px; font-size: 12.5px; }
+  .shot img { width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  svg text { font-family: inherit; }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--line); }
+    .s3 { grid-column: span 6; } .s4, .s5, .s6, .s7, .s8 { grid-column: span 12; }
+    .phases { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-i18n="title"></h1>
+    <div class="sub" data-i18n="subtitle"></div>
+  </div>
+  <div class="spacer"></div>
+  <nav>
+    <button data-tab="dash" class="active" data-i18n="tabDash"></button><button data-tab="mig" data-i18n="tabMig"></button><button data-tab="superset" data-i18n="tabSup"></button>
+  </nav>
+  <div class="lang"><button data-lang="de" class="active">DE</button><button data-lang="en">EN</button></div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="block">
+      <h3 data-i18n="fRegion"></h3>
+      <button class="linkbtn" id="regAll" data-i18n="selectAll"></button> · <button class="linkbtn" id="regNone" data-i18n="selectNone"></button>
+      <div id="regionFilter"></div>
+    </div>
+    <div class="block">
+      <h3 data-i18n="fSegment"></h3>
+      <div id="segmentFilter"></div>
+      <div class="small" data-i18n="segNote"></div>
+    </div>
+    <div class="block links">
+      <h3 data-i18n="links"></h3>
+      <a href="https://github.com/bilgeYA/Apache-Superset" data-i18n="repo"></a>
+      <a href="https://github.com/bilgeYA/Apache-Superset/tree/main/docs/migration" data-i18n="docsLink"></a>
+    </div>
+    <div class="small" data-i18n="disclaimer"></div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section class="tab active" id="tab-dash">
+      <div class="section-title" data-i18n="secCustomer"></div>
+      <div class="grid" id="kpiRow1"></div>
+      <div class="grid">
+        <div class="card s8"><h4 data-i18n="cRevSeg"></h4><div class="chart" id="cRevSeg"></div></div>
+        <div class="card s4"><h4 data-i18n="cMix"></h4><div class="chart" id="cMix"></div></div>
+      </div>
+      <div class="grid">
+        <div class="card s6"><h4 data-i18n="cChurnSeg"></h4><div class="chart" id="cChurnSeg"></div></div>
+        <div class="card s6"><h4 data-i18n="cAddsChurn"></h4><div class="chart" id="cAddsChurn"></div></div>
+      </div>
+      <div class="section-title" data-i18n="secRegion"></div>
+      <div class="grid">
+        <div class="card s5"><h4 data-i18n="cRegionBar"></h4><div class="chart" id="cRegionBar" style="height:440px"></div></div>
+        <div class="card s7"><h4 data-i18n="cRegionTable"></h4><div id="regionTable"></div></div>
+      </div>
+      <div class="section-title" data-i18n="secNetwork"></div>
+      <div class="grid" id="kpiRow2"></div>
+      <div class="grid">
+        <div class="card s6"><h4 data-i18n="cEnergy"></h4><div class="chart" id="cEnergy"></div></div>
+        <div class="card s6"><h4 data-i18n="cTraffic"></h4><div class="chart" id="cTraffic"></div></div>
+      </div>
+      <div class="note" data-i18n="dashNote"></div>
+    </section>
+
+    <!-- MIGRATION -->
+    <section class="tab" id="tab-mig"><div class="prose" id="migContent"></div></section>
+
+    <!-- SUPERSET SCREENSHOTS -->
+    <section class="tab" id="tab-superset">
+      <div class="prose">
+        <h2 data-i18n="supTitle"></h2>
+        <p data-i18n="supText"></p>
+        <pre style="background:#1f2329;color:#e6e6e6;padding:12px 14px;border-radius:6px;overflow:auto">git clone https://github.com/bilgeYA/Apache-Superset.git
+cd Apache-Superset
+docker compose up --build
+# → http://localhost:8088  (admin / admin) → Dashboard "NordNetz Telekom – Management-Cockpit"</pre>
+      </div>
+      <div class="card shot" style="margin-top:14px"><img src="img/superset-dashboard-full.png" alt="Apache Superset dashboard"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const D = window.DEMO_DATA;
+const COLORS = ["#20a7c9", "#454e7c", "#5ac189", "#ff7f44", "#e04355", "#fcc700", "#a868b7"];
+const I18N = {
+  de: {
+    title: "NordNetz Telekom – Management-Cockpit",
+    subtitle: "Demo: Migration einer BI-Plattform von MicroStrategy zu Apache Superset · fiktive Daten",
+    tabDash: "Dashboard", tabMig: "Migrationskonzept", tabSup: "Apache Superset",
+    fRegion: "Bundesland", fSegment: "Kundensegment", selectAll: "alle", selectNone: "keine",
+    segNote: "Wirkt nicht auf Netz-KPIs (wie in Superset konfiguriert).",
+    links: "Links", repo: "GitHub-Repository", docsLink: "Migrationsdokumente",
+    disclaimer: "Alle Zahlen sind synthetisch generiert. NordNetz Telekom ist ein fiktives Unternehmen.",
+    secCustomer: "Kunden & Umsatz", secRegion: "Regionen", secNetwork: "Netz & Nachhaltigkeit",
+    kSubs: "Kunden gesamt", kRev: "Monatsumsatz (Mio. €)", kArpu: "ARPU (€)", kChurn: "Churn-Rate (%/Monat)",
+    k5g: "5G-Anteil Standorte (%)", kAvail: "Netzverfügbarkeit (%)", kCo2: "CO₂ pro Monat (t)", kGreen: "Ökostrom-Anteil (%)",
+    yoy: "ggü. Vorjahr", pp: "Pp.",
+    cRevSeg: "Umsatz nach Segment (Mio. €)", cMix: "Kundenmix (Nov 2026)", cChurnSeg: "Churn-Rate nach Segment (%)",
+    cAddsChurn: "Neukunden vs. Kündigungen", cRegionBar: "Kunden nach Bundesland (Nov 2026)",
+    cRegionTable: "Bundesländer-Ranking (Nov 2026)", cEnergy: "Energieverbrauch (GWh) und CO₂ (t)",
+    cTraffic: "Datenvolumen (PB) nach Segment",
+    adds: "Neukunden", churned: "Kündigungen", energy: "Energie GWh", co2: "CO₂ t",
+    tRegion: "Bundesland", tSubs: "Kunden", tRev: "Umsatz Mio. €", tArpu: "ARPU €", tChurn: "Churn %", tNps: "NPS",
+    dashNote: "Diese Seite spiegelt das Apache-Superset-Dashboard aus dem Repository (gleiche Kennzahlen-Definitionen), damit es ohne Server auf GitHub Pages läuft. Diagramme: Apache ECharts – dieselbe Bibliothek, die Superset verwendet.",
+    supTitle: "Das Original in Apache Superset",
+    supText: "Das Dashboard wird per REST-API automatisch erzeugt (Datenbankverbindung, virtuelle Datasets als semantische Schicht, Metriken, 16 Charts, native Filter). Lokal starten:",
+  },
+  en: {
+    title: "NordNetz Telekom – Management Cockpit",
+    subtitle: "Demo: migrating a BI platform from MicroStrategy to Apache Superset · fictional data",
+    tabDash: "Dashboard", tabMig: "Migration plan", tabSup: "Apache Superset",
+    fRegion: "Federal state", fSegment: "Customer segment", selectAll: "all", selectNone: "none",
+    segNote: "Does not apply to network KPIs (same scoping as in Superset).",
+    links: "Links", repo: "GitHub repository", docsLink: "Migration documents",
+    disclaimer: "All figures are synthetic. NordNetz Telekom is a fictional company.",
+    secCustomer: "Customers & revenue", secRegion: "Regions", secNetwork: "Network & sustainability",
+    kSubs: "Total subscribers", kRev: "Monthly revenue (€m)", kArpu: "ARPU (€)", kChurn: "Churn rate (%/month)",
+    k5g: "5G site share (%)", kAvail: "Network availability (%)", kCo2: "CO₂ per month (t)", kGreen: "Renewable energy share (%)",
+    yoy: "vs. prior year", pp: "pp",
+    cRevSeg: "Revenue by segment (€m)", cMix: "Customer mix (Nov 2026)", cChurnSeg: "Churn rate by segment (%)",
+    cAddsChurn: "Gross adds vs. churned", cRegionBar: "Subscribers by federal state (Nov 2026)",
+    cRegionTable: "Federal state ranking (Nov 2026)", cEnergy: "Energy consumption (GWh) and CO₂ (t)",
+    cTraffic: "Data traffic (PB) by segment",
+    adds: "Gross adds", churned: "Churned", energy: "Energy GWh", co2: "CO₂ t",
+    tRegion: "Federal state", tSubs: "Subscribers", tRev: "Revenue €m", tArpu: "ARPU €", tChurn: "Churn %", tNps: "NPS",
+    dashNote: "This page mirrors the Apache Superset dashboard in the repository (same metric definitions) so it can run serverless on GitHub Pages. Charts: Apache ECharts – the same library Superset uses.",
+    supTitle: "The original in Apache Superset",
+    supText: "The dashboard is created automatically via the REST API (database connection, virtual datasets as semantic layer, metrics, 16 charts, native filters). Run it locally:",
+  },
+};
+
+let lang = "de";
+const state = { regions: new Set(D.regions.map((_, i) => i)), segments: new Set(D.segments.map((_, i) => i)) };
+const charts = {};
+const t = k => I18N[lang][k];
+const NM = D.months.length, LAST = NM - 1;
+const monthLabels = () => D.months.map(m => {
+  const [y, mo] = m.split("-").map(Number);
+  return new Date(y, mo - 1, 1).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { month: "short", year: "2-digit" });
+});
+const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" :
+  v.toLocaleString(lang === "de" ? "de-DE" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------- aggregation (same definitions as Superset dataset metrics) ----------
+function aggCustomer() {
+  const zero = () => ({ subs: 0, adds: 0, churn: 0, rev: 0, traffic: 0, npsW: 0 });
+  const total = Array.from({ length: NM }, zero);
+  const bySeg = D.segments.map(() => Array.from({ length: NM }, zero));
+  const byRegLast = D.regions.map(zero);
+  for (const [m, r, s, subs, adds, ch, rev, tr, nps] of D.customer) {
+    if (!state.regions.has(r) || !state.segments.has(s)) continue;
+    for (const o of [total[m], bySeg[s][m]].concat(m === LAST ? [byRegLast[r]] : [])) {
+      o.subs += subs; o.adds += adds; o.churn += ch; o.rev += rev; o.traffic += tr; o.npsW += nps * subs;
+    }
+  }
+  return { total, bySeg, byRegLast };
+}
+function aggNetwork() {
+  const total = Array.from({ length: NM }, () => ({ sites: 0, s5g: 0, availSum: 0, n: 0, energy: 0, greenW: 0, co2: 0 }));
+  for (const [m, r, sites, s5g, avail, dl, energy, green, co2] of D.network) {
+    if (!state.regions.has(r)) continue;
+    const o = total[m];
+    o.sites += sites; o.s5g += s5g; o.availSum += avail; o.n++; o.energy += energy; o.greenW += energy * green; o.co2 += co2;
+  }
+  return total;
+}
+
+// ---------- rendering ----------
+function kpiCard(id, title, series, digits, goodWhenDown = false, deltaMode = "pct") {
+  const cur = series[LAST], prev = series[LAST - 12];
+  let deltaHtml = "";
+  if (cur != null && prev) {
+    const d = deltaMode === "pct" ? (cur / prev - 1) * 100 : cur - prev;
+    const good = goodWhenDown ? d < 0 : d > 0;
+    const unit = deltaMode === "pct" ? "%" : " " + t("pp");
+    deltaHtml = `<b class="${Math.abs(d) < 0.005 ? "" : good ? "up" : "down"}">${d > 0 ? "+" : ""}${fmt(d, deltaMode === "pct" ? 1 : 2)}${unit}</b> ${t("yoy")}`;
+  }
+  return `<div class="card s3 kpi"><h4>${title}</h4><div class="val">${fmt(cur, digits)}</div>
+          <div class="delta">${deltaHtml}</div><div class="spark" id="${id}"></div></div>`;
+}
+function spark(id, series) {
+  const c = echarts.init(document.getElementById(id));
+  c.setOption({ grid: { left: 0, right: 0, top: 4, bottom: 0 }, xAxis: { type: "category", show: false, data: series.map((_, i) => i) },
+    yAxis: { type: "value", show: false, scale: true },
+    series: [{ type: "line", data: series, showSymbol: false, smooth: true, lineStyle: { width: 2, color: "#0f7a95" },
+      areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: "rgba(32,167,201,.45)" }, { offset: 1, color: "rgba(32,167,201,0)" }]) } }] });
+  charts[id] = c;
+}
+function chart(id, option) {
+  if (!charts[id]) charts[id] = echarts.init(document.getElementById(id));
+  charts[id].setOption(Object.assign({ color: COLORS, textStyle: { fontFamily: "inherit" },
+    tooltip: { trigger: "axis" }, legend: { top: 0, type: "scroll" },
+    grid: { left: 50, right: 20, top: 36, bottom: 28 } }, option), true);
+}
+const segName = i => D.segments[i][lang];
+const regName = i => D.regions[i][lang];
+
+function render() {
+  Object.keys(charts).filter(k => k.startsWith("sp")).forEach(k => { charts[k].dispose(); delete charts[k]; });
+  const C = aggCustomer(), N = aggNetwork(), x = monthLabels();
+  const tot = C.total;
+  const subs = tot.map(o => o.subs || null), rev = tot.map(o => o.subs ? o.rev / 1e6 : null);
+  const arpu = tot.map(o => o.subs ? o.rev / o.subs : null), churn = tot.map(o => o.subs ? 100 * o.churn / o.subs : null);
+  document.getElementById("kpiRow1").innerHTML =
+    kpiCard("sp1", t("kSubs"), subs, 0) + kpiCard("sp2", t("kRev"), rev, 1) +
+    kpiCard("sp3", t("kArpu"), arpu, 2) + kpiCard("sp4", t("kChurn"), churn, 2, true, "pp");
+  [["sp1", subs], ["sp2", rev], ["sp3", arpu], ["sp4", churn]].forEach(([id, s]) => spark(id, s));
+
+  const s5g = N.map(o => o.sites ? 100 * o.s5g / o.sites : null), avail = N.map(o => o.n ? o.availSum / o.n : null);
+  const co2 = N.map(o => o.n ? o.co2 : null), green = N.map(o => o.energy ? o.greenW / o.energy : null);
+  document.getElementById("kpiRow2").innerHTML =
+    kpiCard("sp5", t("k5g"), s5g, 1, false, "pp") + kpiCard("sp6", t("kAvail"), avail, 3, false, "pp") +
+    kpiCard("sp7", t("kCo2"), co2, 0, true) + kpiCard("sp8", t("kGreen"), green, 1, false, "pp");
+  [["sp5", s5g], ["sp6", avail], ["sp7", co2], ["sp8", green]].forEach(([id, s]) => spark(id, s));
+
+  const segs = [...state.segments].sort();
+  chart("cRevSeg", { xAxis: { type: "category", data: x, boundaryGap: false }, yAxis: { type: "value" },
+    series: segs.map(s => ({ name: segName(s), type: "line", stack: "rev", areaStyle: { opacity: .55 }, showSymbol: false, itemStyle: { color: COLORS[s] },
+      data: C.bySeg[s].map(o => +(o.rev / 1e6).toFixed(2)) })) });
+
+  chart("cMix", { tooltip: { trigger: "item", valueFormatter: v => fmt(v) }, legend: { bottom: 0, top: "auto" },
+    series: [{ type: "pie", radius: ["42%", "70%"], center: ["50%", "46%"], label: { formatter: "{d}%" },
+      data: segs.map(s => ({ name: segName(s), value: C.bySeg[s][LAST].subs, itemStyle: { color: COLORS[s] } })) }] });
+
+  chart("cChurnSeg", { xAxis: { type: "category", data: x }, yAxis: { type: "value", axisLabel: { formatter: v => v.toFixed(1) } },
+    tooltip: { trigger: "axis", valueFormatter: v => fmt(v, 2) + " %" },
+    series: segs.map(s => ({ name: segName(s), type: "line", symbolSize: 5, itemStyle: { color: COLORS[s] },
+      data: C.bySeg[s].map(o => o.subs ? +(100 * o.churn / o.subs).toFixed(3) : null) })) });
+
+  chart("cAddsChurn", { xAxis: { type: "category", data: x }, yAxis: { type: "value", axisLabel: { formatter: v => fmt(v / 1000) + "k" } },
+    tooltip: { trigger: "axis", valueFormatter: v => fmt(v) },
+    series: [{ name: t("adds"), type: "bar", data: tot.map(o => o.adds) }, { name: t("churned"), type: "bar", data: tot.map(o => o.churn) }] });
+
+  const regs = [...state.regions].map(r => ({ r, ...C.byRegLast[r] })).filter(o => o.subs).sort((a, b) => a.subs - b.subs);
+  chart("cRegionBar", { tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: v => fmt(v) },
+    legend: { show: false }, grid: { left: 150, right: 30, top: 10, bottom: 24 },
+    xAxis: { type: "value", axisLabel: { formatter: v => fmt(v / 1e6, 1) + "M" } },
+    yAxis: { type: "category", data: regs.map(o => regName(o.r)) },
+    series: [{ type: "bar", data: regs.map(o => o.subs), itemStyle: { color: COLORS[0] }, barMaxWidth: 18 }] });
+
+  renderTable(regs.slice().reverse());
+
+  chart("cEnergy", { xAxis: { type: "category", data: x },
+    yAxis: [{ type: "value", name: "GWh" }, { type: "value", name: "t", splitLine: { show: false } }],
+    grid: { left: 50, right: 56, top: 40, bottom: 28 },
+    tooltip: { trigger: "axis", valueFormatter: v => fmt(v, 1) },
+    series: [{ name: t("energy"), type: "bar", data: N.map(o => +(o.energy / 1000).toFixed(2)) },
+             { name: t("co2"), type: "line", yAxisIndex: 1, showSymbol: false, lineStyle: { width: 2 }, itemStyle: { color: COLORS[1] },
+               data: N.map(o => Math.round(o.co2)) }] });
+
+  chart("cTraffic", { xAxis: { type: "category", data: x }, yAxis: { type: "value" },
+    tooltip: { trigger: "axis", valueFormatter: v => fmt(v, 1) + " PB" },
+    series: segs.map(s => ({ name: segName(s), type: "bar", stack: "tr", itemStyle: { color: COLORS[s] },
+      data: C.bySeg[s].map(o => +(o.traffic / 1000).toFixed(2)) })) });
+}
+
+let sortKey = "subs", sortDesc = true, lastRows = [];
+function renderTable(rows) {
+  if (rows) lastRows = rows;
+  const cols = [["name", t("tRegion")], ["subs", t("tSubs")], ["rev", t("tRev")], ["arpu", t("tArpu")], ["churn", t("tChurn")], ["nps", t("tNps")]];
+  const data = lastRows.map(o => ({ name: regName(o.r), subs: o.subs, rev: o.rev / 1e6, arpu: o.rev / o.subs,
+    churn: 100 * o.churn / o.subs, nps: o.npsW / o.subs }));
+  data.sort((a, b) => (sortKey === "name" ? a.name.localeCompare(b.name) : a[sortKey] - b[sortKey]) * (sortDesc ? -1 : 1));
+  const maxSubs = Math.max(...data.map(d => d.subs), 1), maxRev = Math.max(...data.map(d => d.rev), 1);
+  document.getElementById("regionTable").innerHTML = `<table><thead><tr>${cols.map(([k, l]) =>
+    `<th data-k="${k}">${l}${k === sortKey ? (sortDesc ? " ▾" : " ▴") : ""}</th>`).join("")}</tr></thead><tbody>${
+    data.map(d => `<tr><td>${d.name}</td>
+      <td><span class="bar" style="width:${50 * d.subs / maxSubs}px"></span>${fmt(d.subs)}</td>
+      <td><span class="bar" style="width:${40 * d.rev / maxRev}px"></span>${fmt(d.rev, 1)}</td>
+      <td>${fmt(d.arpu, 2)}</td><td>${fmt(d.churn, 2)}</td><td>${fmt(d.nps, 1)}</td></tr>`).join("")}</tbody></table>`;
+  document.querySelectorAll("#regionTable th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k; sortDesc = k === sortKey ? !sortDesc : k !== "name"; sortKey = k; renderTable();
+  });
+}
+
+function buildFilters() {
+  document.getElementById("regionFilter").innerHTML = D.regions.map((r, i) =>
+    `<label><input type="checkbox" data-r="${i}" ${state.regions.has(i) ? "checked" : ""}> ${r[lang]}</label>`).join("");
+  document.getElementById("segmentFilter").innerHTML = D.segments.map((s, i) =>
+    `<label><input type="checkbox" data-s="${i}" ${state.segments.has(i) ? "checked" : ""}> ${s[lang]}</label>`).join("");
+  document.querySelectorAll("[data-r]").forEach(cb => cb.onchange = () => {
+    cb.checked ? state.regions.add(+cb.dataset.r) : state.regions.delete(+cb.dataset.r); render(); });
+  document.querySelectorAll("[data-s]").forEach(cb => cb.onchange = () => {
+    cb.checked ? state.segments.add(+cb.dataset.s) : state.segments.delete(+cb.dataset.s); render(); });
+}
+document.getElementById("regAll").onclick = () => { D.regions.forEach((_, i) => state.regions.add(i)); buildFilters(); render(); };
+document.getElementById("regNone").onclick = () => { state.regions.clear(); buildFilters(); render(); };
+
+// ---------- migration tab ----------
+const MAP = [
+  ["Project / Warehouse Catalog", "Database connection + physical datasets", "low"],
+  ["Attributes (incl. attribute forms)", "Dataset dimension columns, calculated columns, verbose names", "low"],
+  ["Facts", "Numeric dataset columns", "low"],
+  ["Simple / compound metrics", "Dataset metrics (SQL expressions, d3 formats)", "low"],
+  ["Level (dimensional) metrics, transformations (YoY)", "Virtual datasets / dbt models with window functions; time comparison in charts", "high"],
+  ["Filters & prompts", "Native filters, cross-filters, Jinja templating (filter_values)", "mid"],
+  ["Reports (grid / graph)", "Charts (Table, ECharts time-series, Big Number …)", "low"],
+  ["Documents / dossiers", "Dashboards with tabs; pixel-perfect layouts need redesign", "mid"],
+  ["Security filters", "Row Level Security (RLS) rules per role", "mid"],
+  ["Users, groups, ACLs", "Roles & permissions, SSO via OIDC/LDAP (e.g. Entra ID)", "mid"],
+  ["Intelligent Cubes", "Aggregated tables/materialised views in the DWH (dbt) + Redis query cache", "high"],
+  ["Distribution Services / subscriptions", "Alerts & Reports (Celery workers + headless browser)", "mid"],
+  ["Freeform SQL reports", "Virtual datasets / SQL Lab", "low"],
+];
+const MIG = {
+  de: {
+    h1: "Ausgangslage & Vorgehen",
+    p1: "Ziel ist die Ablösung von MicroStrategy durch Apache Superset ohne Verlust an fachlicher Logik. Kern der Migration ist nicht das Nachbauen von Diagrammen, sondern die Überführung der semantischen Schicht (Attribute, Fakten, Metriken, Sicherheitsfilter) in eine versionierte, offene Architektur.",
+    h2: "Objekt-Mapping MicroStrategy → Superset",
+    th: ["MicroStrategy", "Apache Superset (Zielbild)", "Aufwand"],
+    lv: { low: "niedrig", mid: "mittel", high: "hoch" },
+    h3: "Zielarchitektur", h4: "Roadmap",
+    phases: [
+      ["1 · Discovery", "Wochen 1–6", ["Inventar aus MSTR-Metadaten (Command Manager, Platform Analytics)", "Nutzungsanalyse → nicht genutzte Reports ausmustern", "Komplexitäts-Scoring je Objekt"]],
+      ["2 · Zielarchitektur & PoC", "Wochen 5–10", ["Semantische Schicht in dbt/Views", "PoC mit 2–3 kritischen Dashboards", "Performance-Tests ohne Cubes"]],
+      ["3 · Plattform-Fundament", "Wochen 9–14", ["Superset auf Kubernetes (Helm)", "SSO, Rollen, RLS", "Dashboards-as-Code + CI/CD"]],
+      ["4 · Migrationswellen", "Wochen 13–30", ["Wellen nach Fachbereich & Priorität", "Automatisierte Datenabgleiche", "Schulung & Champions-Netzwerk"]],
+      ["5 · Parallelbetrieb & Abschaltung", "Wochen 28–36", ["Parallelbetrieb mit Abnahme", "Abschaltung MSTR, Lizenzende", "Betriebsübergabe"]],
+    ],
+    h5: "Wesentliche Risiken",
+    risks: [
+      ["Komplexe Metriken (Level-Metriken, Transformationen) sind in Superset nicht 1:1 abbildbar", "Logik in die DWH-/dbt-Schicht verlagern; Abgleich-Tests je Kennzahl"],
+      ["Performance ohne Intelligent Cubes", "Aggregationstabellen, Caching (Redis), Abfrage-Monitoring"],
+      ["Pixelgenaue Dokumente & Bursting-Abos", "Bedarf prüfen, Redesign; Alerts & Reports bzw. separates Reporting-Tool"],
+      ["Sicherheitsparität (Security Filter → RLS)", "Rechtekonzept früh definieren, automatisierte Berechtigungstests"],
+      ["Akzeptanz der Fachanwender", "Frühe Einbindung, Schulungen, Parallelbetrieb mit klarer Abnahme"],
+    ],
+    rh: ["Risiko", "Maßnahme"],
+  },
+  en: {
+    h1: "Starting point & approach",
+    p1: "The goal is to replace MicroStrategy with Apache Superset without losing business logic. The core of the migration is not re-drawing charts but moving the semantic layer (attributes, facts, metrics, security filters) into a versioned, open architecture.",
+    h2: "Object mapping MicroStrategy → Superset",
+    th: ["MicroStrategy", "Apache Superset (target)", "Effort"],
+    lv: { low: "low", mid: "medium", high: "high" },
+    h3: "Target architecture", h4: "Roadmap",
+    phases: [
+      ["1 · Discovery", "Weeks 1–6", ["Inventory from MSTR metadata (Command Manager, Platform Analytics)", "Usage analysis → retire unused reports", "Complexity scoring per object"]],
+      ["2 · Target architecture & PoC", "Weeks 5–10", ["Semantic layer in dbt/views", "PoC with 2–3 critical dashboards", "Performance tests without cubes"]],
+      ["3 · Platform foundation", "Weeks 9–14", ["Superset on Kubernetes (Helm)", "SSO, roles, RLS", "Dashboards-as-code + CI/CD"]],
+      ["4 · Migration waves", "Weeks 13–30", ["Waves by business domain & priority", "Automated data reconciliation", "Training & champions network"]],
+      ["5 · Parallel run & decommission", "Weeks 28–36", ["Parallel run with sign-off", "Switch off MSTR, end licences", "Handover to operations"]],
+    ],
+    h5: "Key risks",
+    risks: [
+      ["Complex metrics (level metrics, transformations) have no 1:1 equivalent in Superset", "Move logic into the DWH/dbt layer; reconciliation tests per KPI"],
+      ["Performance without Intelligent Cubes", "Aggregate tables, caching (Redis), query monitoring"],
+      ["Pixel-perfect documents & bursting subscriptions", "Validate need, redesign; Alerts & Reports or a dedicated reporting tool"],
+      ["Security parity (security filters → RLS)", "Define the permission model early, automated permission tests"],
+      ["Business user adoption", "Early involvement, training, parallel run with clear sign-off"],
+    ],
+    rh: ["Risk", "Mitigation"],
+  },
+};
+
+function archSvg() {
+  const box = (x, y, w, h, title, sub, color) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#fff" stroke="${color}" stroke-width="2"/>
+     <text x="${x + w / 2}" y="${y + 24}" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2329">${title}</text>
+     ${sub.map((s, i) => `<text x="${x + w / 2}" y="${y + 44 + i * 16}" text-anchor="middle" font-size="11.5" fill="#666e7a">${s}</text>`).join("")}`;
+  const arrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9aa3ad" stroke-width="2" marker-end="url(#ah)"/>`;
+  const L = lang === "de";
+  return `<svg viewBox="0 0 980 300" width="100%" role="img" aria-label="Target architecture">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker></defs>
+    ${box(10, 40, 160, 120, L ? "Quellsysteme" : "Source systems", ["BSS / Billing", "CRM", L ? "OSS / Netz-Monitoring" : "OSS / network monitoring"], "#9aa3ad")}
+    ${box(215, 40, 170, 120, "Data Warehouse", [L ? "bestehendes DWH" : "existing DWH", "Staging → Core", L ? "ELT / Orchestrierung" : "ELT / orchestration"], "#454e7c")}
+    ${box(430, 40, 170, 120, L ? "Semantische Schicht" : "Semantic layer", [L ? "dbt-Modelle (Git)" : "dbt models (Git)", L ? "Kennzahlen-Definitionen" : "KPI definitions", L ? "Aggregationstabellen" : "aggregate tables"], "#5ac189")}
+    ${box(645, 20, 200, 160, "Apache Superset", ["Web (Gunicorn) · K8s/Helm", "Celery Worker (Reports)", "Redis Cache", "Metadata DB (PostgreSQL)", L ? "RLS · Rollen" : "RLS · roles"], "#20a7c9")}
+    ${box(880, 60, 90, 80, L ? "Nutzer" : "Users", ["Browser", "E-Mail"], "#ff7f44")}
+    ${arrow(170, 100, 213, 100)}${arrow(385, 100, 428, 100)}${arrow(600, 100, 643, 100)}${arrow(845, 100, 878, 100)}
+    ${box(645, 215, 200, 70, "SSO / IdP", ["OIDC · Entra ID / Keycloak"], "#a868b7")}
+    ${box(430, 215, 170, 70, "CI/CD (Git)", ["Dashboards-as-Code (YAML)"], "#fcc700")}
+    ${arrow(745, 213, 745, 182)}${arrow(600, 250, 643, 250)}
+    <text x="10" y="215" font-size="11.5" fill="#666e7a">${L ? "MicroStrategy läuft bis zur Abschaltung parallel" : "MicroStrategy runs in parallel until decommission"}</text>
+    <text x="10" y="232" font-size="11.5" fill="#666e7a">${L ? "auf demselben DWH (Abgleich je Kennzahl)." : "on the same DWH (reconciliation per KPI)."}</text>
+  </svg>`;
+}
+
+function renderMigration() {
+  const M = MIG[lang];
+  document.getElementById("migContent").innerHTML = `
+    <h2>${M.h1}</h2><p>${M.p1}</p>
+    <h2>${M.h2}</h2>
+    <div class="card"><table class="map"><thead><tr>${M.th.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+      ${MAP.map(([a, b, l]) => `<tr><td>${a}</td><td>${b}</td><td><span class="pill ${l}">${M.lv[l]}</span></td></tr>`).join("")}
+    </tbody></table></div>
+    <h2>${M.h3}</h2><div class="card">${archSvg()}</div>
+    <h2>${M.h4}</h2>
+    <div class="phases">${M.phases.map(([n, w, items]) => `<div class="phase"><b>${n}</b><div class="when">${w}</div><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`).join("")}</div>
+    <h2>${M.h5}</h2>
+    <div class="card"><table class="map"><thead><tr>${M.rh.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+      ${M.risks.map(([r, m]) => `<tr><td>${r}</td><td>${m}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+  buildFilters(); render(); renderMigration();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + b.dataset.tab));
+  Object.values(charts).forEach(c => c.resize());
+});
+window.addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
+applyLang();
+</script>
+</body>
+</html>
