@@ -5,6 +5,8 @@
 A small, complete example of the work involved in moving a business-intelligence platform from **MicroStrategy** to **Apache Superset**. It covers assessment, a target architecture, a semantic layer, migrated dashboards, data reconciliation and a roadmap. The case is a fictional German telecom operator, *NordNetz Telekom*.
 
 > All figures are synthetically generated. NordNetz Telekom is a fictional company.
+>
+> **Built with AI-assisted development.** This project was created with the help of Claude (Anthropic), an AI assistant, as part of my work on AI-assisted software and data development. See [About this project](#about-this-project).
 
 ![Apache Superset dashboard](docs/img/superset-dashboard-top.png)
 
@@ -82,3 +84,6 @@ python data/generate_data.py        # regenerate CSVs
 python tools/build_site_data.py     # refresh docs/data.js for the live page
 ```
 
+## About this project
+
+This is a portfolio project built with AI-assisted development using Claude (Anthropic). The scope and direction were mine: the migration case (MicroStrategy → Apache Superset), the telecom theme and what the deliverables should cover. The AI assistant generated most of the code, data and documentation drafts, which I reviewed, published and am continuing to work through and extend.
