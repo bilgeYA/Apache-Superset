@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,11 +19,11 @@
   header h1 { font-size: 18px; margin: 0; font-weight: 600; }
   header .sub { color: var(--muted); font-size: 12px; }
   .spacer { flex: 1; }
-  nav button, .lang button { border: 1px solid var(--line); background: #fff; padding: 7px 14px; cursor: pointer;
+  nav button { border: 1px solid var(--line); background: #fff; padding: 7px 14px; cursor: pointer;
            font: inherit; color: var(--text); }
-  nav button:first-child, .lang button:first-child { border-radius: 6px 0 0 6px; }
-  nav button:last-child, .lang button:last-child { border-radius: 0 6px 6px 0; }
-  nav button.active, .lang button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  nav button:first-child { border-radius: 6px 0 0 6px; }
+  nav button:last-child { border-radius: 0 6px 6px 0; }
+  nav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   .layout { display: grid; grid-template-columns: 230px 1fr; min-height: calc(100vh - 62px); }
   aside { background: #fff; border-right: 1px solid var(--line); padding: 20px 18px; }
   aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
@@ -84,7 +84,6 @@
   <nav>
     <button data-tab="dash" class="active" data-i18n="tabDash"></button><button data-tab="mig" data-i18n="tabMig"></button><button data-tab="superset" data-i18n="tabSup"></button>
   </nav>
-  <div class="lang"><button data-lang="de" class="active">DE</button><button data-lang="en">EN</button></div>
 </header>
 
 <div class="layout">
@@ -102,7 +101,7 @@
     <div class="block links">
       <h3 data-i18n="links"></h3>
       <a href="https://github.com/bilgeYA/Apache-Superset" data-i18n="repo"></a>
-      <a href="https://github.com/bilgeYA/Apache-Superset/tree/main/docs/migration" data-i18n="docsLink"></a>
+      <a href="https://github.com/bilgeYA/Apache-Superset/blob/main/docs/migration/migration-plan.md" data-i18n="docsLink"></a>
     </div>
     <div class="small" data-i18n="disclaimer"></div>
   </aside>
@@ -145,7 +144,7 @@
         <pre style="background:#1f2329;color:#e6e6e6;padding:12px 14px;border-radius:6px;overflow:auto">git clone https://github.com/bilgeYA/Apache-Superset.git
 cd Apache-Superset
 docker compose up --build
-# → http://localhost:8088  (admin / admin) → Dashboard "NordNetz Telekom – Management-Cockpit"</pre>
+# → http://localhost:8088  (admin / admin) → Dashboard "NordNetz Telekom – Management Cockpit"</pre>
       </div>
       <div class="card shot" style="margin-top:14px"><img src="img/superset-dashboard-full.png" alt="Apache Superset dashboard"></div>
     </section>
@@ -156,28 +155,6 @@ docker compose up --build
 const D = window.DEMO_DATA;
 const COLORS = ["#20a7c9", "#454e7c", "#5ac189", "#ff7f44", "#e04355", "#fcc700", "#a868b7"];
 const I18N = {
-  de: {
-    title: "NordNetz Telekom – Management-Cockpit",
-    subtitle: "Demo: Migration einer BI-Plattform von MicroStrategy zu Apache Superset · fiktive Daten",
-    tabDash: "Dashboard", tabMig: "Migrationskonzept", tabSup: "Apache Superset",
-    fRegion: "Bundesland", fSegment: "Kundensegment", selectAll: "alle", selectNone: "keine",
-    segNote: "Wirkt nicht auf Netz-KPIs (wie in Superset konfiguriert).",
-    links: "Links", repo: "GitHub-Repository", docsLink: "Migrationsdokumente",
-    disclaimer: "Alle Zahlen sind synthetisch generiert. NordNetz Telekom ist ein fiktives Unternehmen.",
-    secCustomer: "Kunden & Umsatz", secRegion: "Regionen", secNetwork: "Netz & Nachhaltigkeit",
-    kSubs: "Kunden gesamt", kRev: "Monatsumsatz (Mio. €)", kArpu: "ARPU (€)", kChurn: "Churn-Rate (%/Monat)",
-    k5g: "5G-Anteil Standorte (%)", kAvail: "Netzverfügbarkeit (%)", kCo2: "CO₂ pro Monat (t)", kGreen: "Ökostrom-Anteil (%)",
-    yoy: "ggü. Vorjahr", pp: "Pp.",
-    cRevSeg: "Umsatz nach Segment (Mio. €)", cMix: "Kundenmix (Nov 2026)", cChurnSeg: "Churn-Rate nach Segment (%)",
-    cAddsChurn: "Neukunden vs. Kündigungen", cRegionBar: "Kunden nach Bundesland (Nov 2026)",
-    cRegionTable: "Bundesländer-Ranking (Nov 2026)", cEnergy: "Energieverbrauch (GWh) und CO₂ (t)",
-    cTraffic: "Datenvolumen (PB) nach Segment",
-    adds: "Neukunden", churned: "Kündigungen", energy: "Energie GWh", co2: "CO₂ t",
-    tRegion: "Bundesland", tSubs: "Kunden", tRev: "Umsatz Mio. €", tArpu: "ARPU €", tChurn: "Churn %", tNps: "NPS",
-    dashNote: "Diese Seite spiegelt das Apache-Superset-Dashboard aus dem Repository (gleiche Kennzahlen-Definitionen), damit es ohne Server auf GitHub Pages läuft. Diagramme: Apache ECharts – dieselbe Bibliothek, die Superset verwendet.",
-    supTitle: "Das Original in Apache Superset",
-    supText: "Das Dashboard wird per REST-API automatisch erzeugt (Datenbankverbindung, virtuelle Datasets als semantische Schicht, Metriken, 16 Charts, native Filter). Lokal starten:",
-  },
   en: {
     title: "NordNetz Telekom – Management Cockpit",
     subtitle: "Demo: migrating a BI platform from MicroStrategy to Apache Superset · fictional data",
@@ -202,17 +179,17 @@ const I18N = {
   },
 };
 
-let lang = "de";
+let lang = "en";
 const state = { regions: new Set(D.regions.map((_, i) => i)), segments: new Set(D.segments.map((_, i) => i)) };
 const charts = {};
 const t = k => I18N[lang][k];
 const NM = D.months.length, LAST = NM - 1;
 const monthLabels = () => D.months.map(m => {
   const [y, mo] = m.split("-").map(Number);
-  return new Date(y, mo - 1, 1).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { month: "short", year: "2-digit" });
+  return new Date(y, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 });
 const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" :
-  v.toLocaleString(lang === "de" ? "de-DE" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // ---------- aggregation (same definitions as Superset dataset metrics) ----------
 function aggCustomer() {
@@ -376,30 +353,6 @@ const MAP = [
   ["Freeform SQL reports", "Virtual datasets / SQL Lab", "low"],
 ];
 const MIG = {
-  de: {
-    h1: "Ausgangslage & Vorgehen",
-    p1: "Ziel ist die Ablösung von MicroStrategy durch Apache Superset ohne Verlust an fachlicher Logik. Kern der Migration ist nicht das Nachbauen von Diagrammen, sondern die Überführung der semantischen Schicht (Attribute, Fakten, Metriken, Sicherheitsfilter) in eine versionierte, offene Architektur.",
-    h2: "Objekt-Mapping MicroStrategy → Superset",
-    th: ["MicroStrategy", "Apache Superset (Zielbild)", "Aufwand"],
-    lv: { low: "niedrig", mid: "mittel", high: "hoch" },
-    h3: "Zielarchitektur", h4: "Roadmap",
-    phases: [
-      ["1 · Discovery", "Wochen 1–6", ["Inventar aus MSTR-Metadaten (Command Manager, Platform Analytics)", "Nutzungsanalyse → nicht genutzte Reports ausmustern", "Komplexitäts-Scoring je Objekt"]],
-      ["2 · Zielarchitektur & PoC", "Wochen 5–10", ["Semantische Schicht in dbt/Views", "PoC mit 2–3 kritischen Dashboards", "Performance-Tests ohne Cubes"]],
-      ["3 · Plattform-Fundament", "Wochen 9–14", ["Superset auf Kubernetes (Helm)", "SSO, Rollen, RLS", "Dashboards-as-Code + CI/CD"]],
-      ["4 · Migrationswellen", "Wochen 13–30", ["Wellen nach Fachbereich & Priorität", "Automatisierte Datenabgleiche", "Schulung & Champions-Netzwerk"]],
-      ["5 · Parallelbetrieb & Abschaltung", "Wochen 28–36", ["Parallelbetrieb mit Abnahme", "Abschaltung MSTR, Lizenzende", "Betriebsübergabe"]],
-    ],
-    h5: "Wesentliche Risiken",
-    risks: [
-      ["Komplexe Metriken (Level-Metriken, Transformationen) sind in Superset nicht 1:1 abbildbar", "Logik in die DWH-/dbt-Schicht verlagern; Abgleich-Tests je Kennzahl"],
-      ["Performance ohne Intelligent Cubes", "Aggregationstabellen, Caching (Redis), Abfrage-Monitoring"],
-      ["Pixelgenaue Dokumente & Bursting-Abos", "Bedarf prüfen, Redesign; Alerts & Reports bzw. separates Reporting-Tool"],
-      ["Sicherheitsparität (Security Filter → RLS)", "Rechtekonzept früh definieren, automatisierte Berechtigungstests"],
-      ["Akzeptanz der Fachanwender", "Frühe Einbindung, Schulungen, Parallelbetrieb mit klarer Abnahme"],
-    ],
-    rh: ["Risiko", "Maßnahme"],
-  },
   en: {
     h1: "Starting point & approach",
     p1: "The goal is to replace MicroStrategy with Apache Superset without losing business logic. The core of the migration is not re-drawing charts but moving the semantic layer (attributes, facts, metrics, security filters) into a versioned, open architecture.",
@@ -432,20 +385,19 @@ function archSvg() {
      <text x="${x + w / 2}" y="${y + 24}" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2329">${title}</text>
      ${sub.map((s, i) => `<text x="${x + w / 2}" y="${y + 44 + i * 16}" text-anchor="middle" font-size="11.5" fill="#666e7a">${s}</text>`).join("")}`;
   const arrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9aa3ad" stroke-width="2" marker-end="url(#ah)"/>`;
-  const L = lang === "de";
   return `<svg viewBox="0 0 980 300" width="100%" role="img" aria-label="Target architecture">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker></defs>
-    ${box(10, 40, 160, 120, L ? "Quellsysteme" : "Source systems", ["BSS / Billing", "CRM", L ? "OSS / Netz-Monitoring" : "OSS / network monitoring"], "#9aa3ad")}
-    ${box(215, 40, 170, 120, "Data Warehouse", [L ? "bestehendes DWH" : "existing DWH", "Staging → Core", L ? "ELT / Orchestrierung" : "ELT / orchestration"], "#454e7c")}
-    ${box(430, 40, 170, 120, L ? "Semantische Schicht" : "Semantic layer", [L ? "dbt-Modelle (Git)" : "dbt models (Git)", L ? "Kennzahlen-Definitionen" : "KPI definitions", L ? "Aggregationstabellen" : "aggregate tables"], "#5ac189")}
-    ${box(645, 20, 200, 160, "Apache Superset", ["Web (Gunicorn) · K8s/Helm", "Celery Worker (Reports)", "Redis Cache", "Metadata DB (PostgreSQL)", L ? "RLS · Rollen" : "RLS · roles"], "#20a7c9")}
-    ${box(880, 60, 90, 80, L ? "Nutzer" : "Users", ["Browser", "E-Mail"], "#ff7f44")}
+    ${box(10, 40, 160, 120, "Source systems", ["BSS / Billing", "CRM", "OSS / network monitoring"], "#9aa3ad")}
+    ${box(215, 40, 170, 120, "Data Warehouse", ["existing DWH", "Staging → Core", "ELT / orchestration"], "#454e7c")}
+    ${box(430, 40, 170, 120, "Semantic layer", ["dbt models (Git)", "KPI definitions", "aggregate tables"], "#5ac189")}
+    ${box(645, 20, 200, 160, "Apache Superset", ["Web (Gunicorn) · K8s/Helm", "Celery Worker (Reports)", "Redis Cache", "Metadata DB (PostgreSQL)", "RLS · roles"], "#20a7c9")}
+    ${box(880, 60, 90, 80, "Users", ["Browser", "E-Mail"], "#ff7f44")}
     ${arrow(170, 100, 213, 100)}${arrow(385, 100, 428, 100)}${arrow(600, 100, 643, 100)}${arrow(845, 100, 878, 100)}
     ${box(645, 215, 200, 70, "SSO / IdP", ["OIDC · Entra ID / Keycloak"], "#a868b7")}
     ${box(430, 215, 170, 70, "CI/CD (Git)", ["Dashboards-as-Code (YAML)"], "#fcc700")}
     ${arrow(745, 213, 745, 182)}${arrow(600, 250, 643, 250)}
-    <text x="10" y="215" font-size="11.5" fill="#666e7a">${L ? "MicroStrategy läuft bis zur Abschaltung parallel" : "MicroStrategy runs in parallel until decommission"}</text>
-    <text x="10" y="232" font-size="11.5" fill="#666e7a">${L ? "auf demselben DWH (Abgleich je Kennzahl)." : "on the same DWH (reconciliation per KPI)."}</text>
+    <text x="10" y="215" font-size="11.5" fill="#666e7a">${"MicroStrategy runs in parallel until decommission"}</text>
+    <text x="10" y="232" font-size="11.5" fill="#666e7a">${"on the same DWH (reconciliation per KPI)."}</text>
   </svg>`;
 }
 
@@ -468,10 +420,8 @@ function renderMigration() {
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
-  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
   buildFilters(); render(); renderMigration();
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + b.dataset.tab));
